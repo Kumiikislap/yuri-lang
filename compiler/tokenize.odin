@@ -46,7 +46,7 @@ tokenize :: proc(source: string) -> []Token
 		} else if token.type == .ERROR {
 			fmt.printf("ERROR: '%v'", token.lexeme)
 		} else {
-			fmt.printf("'%v'", token.lexeme)
+			fmt.printf("'%v' '%v'", token.lexeme, token.type)
 		}
 		//if token.type == .EOF {
 		//	break
@@ -63,6 +63,14 @@ TokenPair :: struct
 	type: TokenType
 }
 
+CompoundToken :: struct 
+{
+	initial: u8,
+	next: u8,
+	initial_type: TokenType,
+	next_type: TokenType,
+}
+
 single_chars :: [?]TokenPair {
 	TokenPair { '(', .LEFT_PAREN },
 	TokenPair { ')', .RIGHT_PAREN},
@@ -75,7 +83,13 @@ single_chars :: [?]TokenPair {
 	TokenPair { '+', .PLUS},
 	TokenPair { '/', .SLASH},
 	TokenPair { '*', .STAR},
+}
 
+compound_tokens :: [?]CompoundToken {
+	CompoundToken { '!', '=', .BANG, .BANG_EQUAL },
+	CompoundToken { '=', '=', .EQUAL, .EQUAL_EQUAL},
+	CompoundToken { '>', '=', .GREATER, .GREATER_EQUAL},
+	CompoundToken { '<', '=', .LESS, .LESS_EQUAL},
 }
 
 // Consume a rune
@@ -85,6 +99,34 @@ advance :: proc() {
 
 peek :: proc() -> u8 {
 	return tokenizer.source[tokenizer.pointer]
+}
+
+compound_match :: proc(current_char: u8, initial: u8, next: u8, initial_type: TokenType, 
+	next_type: TokenType) -> (Token, bool) {
+	if current_char == initial {
+		advance()
+		if is_at_end() {
+			return make_token(initial_type), true
+		}
+
+		next_char := peek()
+		if next_char == next {
+			advance()
+			if is_at_end() || peek() == ' ' {
+				return make_token(next_type), true
+			} else {
+				advance()
+				return make_token(.ERROR), true
+			}
+		} else if next_char == ' ' {
+			return make_token(initial_type), true
+		} else {
+			advance()
+			return make_token(.ERROR), true
+		}
+	}
+
+	return make_token(.ERROR), false
 }
 
 scan_token :: proc() -> Token
@@ -118,7 +160,8 @@ scan_token :: proc() -> Token
 	//	return make_token(.RIGHT_PAREN)
 	//}
 
-	for it in single_chars {
+	// Single Character
+	for it in single_chars{
 		target := it.target
 		type := it.type
 		if current_char == target {
@@ -127,6 +170,74 @@ scan_token :: proc() -> Token
 		}
 	}
 
+	// One or two character
+	for it in compound_tokens{
+		//using it
+		initial := it.initial
+		next := it.next
+		initial_type := it.initial_type
+		next_type := it.next_type
+
+		token, ok := compound_match(current_char, initial, next, initial_type, next_type)
+		if ok {
+			return token
+		}
+	}
+	//token, ok := compound_match('!', '=', .BANG, .BANG_EQUAL)
+	//if ok {
+	//	return token
+	//}
+	//token, ok := compound_match('!', '=', .BANG, .BANG_EQUAL)
+	//if ok {
+	//	return token
+	//}
+	//if current_char == '!' {
+	//	advance()
+	//	if is_at_end() {
+	//		return make_token(.BANG)
+	//	}
+
+	//	next_char := peek()
+	//	if next_char == '=' {
+	//		advance()
+	//		if is_at_end() || peek() == ' ' {
+	//			return make_token(.BANG_EQUAL)
+	//		} else {
+	//			advance()
+	//			return make_token(.ERROR)
+	//		}
+	//	} else if next_char == ' ' {
+	//		return make_token(.BANG)
+	//	} else {
+	//		advance()
+	//		return make_token(.ERROR)
+	//	}
+	//}
+	//if current_char == '!' {
+	//	advance()
+	//	if is_at_end() {
+	//		return make_token(.BANG)
+	//	}
+
+	//	next_char := peek()
+	//	if next_char == '=' {
+	//		advance()
+	//		if is_at_end() || peek() == ' ' {
+	//			return make_token(.BANG_EQUAL)
+	//		} else {
+	//			advance()
+	//			return make_token(.ERROR)
+	//		}
+	//	} else if next_char == ' ' {
+	//		return make_token(.BANG)
+	//	} else {
+	//		advance()
+	//		return make_token(.ERROR)
+	//	}
+	//}
+
+
+	// Number literal
 	if is_numeric(current_char) 
 	{
 		number := char_to_int(current_char)
@@ -155,6 +266,26 @@ scan_token :: proc() -> Token
 		} else {
 			return make_token(.ERROR)
 		}
+	}
+
+	// String literal
+	if current_char == '"' {
+		advance()
+		if is_at_end() {
+			return make_token(.ERROR) // TODO: Make a good err msg
+		}
+		current_char = peek()
+		for current_char != '"'
+		{
+			advance()
+			if is_at_end() {
+				return make_token(.ERROR) // TODO: Make a good err msg
+			}
+			current_char = peek()
+		}
+		// Eventually a quote and consume it
+		advance()
+		return make_token(.STRING)
 	}
 
 

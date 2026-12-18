@@ -65,7 +65,7 @@ read_byte :: #force_inline proc() -> u8
 read_constant :: #force_inline proc() -> Value
 {
 	address := read_byte()
-	value := virtual_machine.chunk.constants[address]
+	value := virtual_machine.chunk.constants[address] // out of bounds here
 
 	return value
 }
