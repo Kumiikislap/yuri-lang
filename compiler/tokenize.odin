@@ -92,6 +92,7 @@ compound_tokens :: [?]CompoundToken {
 	CompoundToken { '<', '=', .LESS, .LESS_EQUAL},
 }
 
+// bound checks this mfs
 // Consume a rune
 advance :: proc() {
 	tokenizer.pointer += 1
@@ -99,6 +100,9 @@ advance :: proc() {
 
 peek :: proc() -> u8 {
 	return tokenizer.source[tokenizer.pointer]
+}
+peek_next :: proc() -> u8 {
+	return tokenizer.source[tokenizer.pointer + 1]
 }
 
 compound_match :: proc(current_char: u8, initial: u8, next: u8, initial_type: TokenType, 
@@ -129,25 +133,77 @@ compound_match :: proc(current_char: u8, initial: u8, next: u8, initial_type: To
 	return make_token(.ERROR), false
 }
 
+skip_whitespace :: proc() {
+	for !is_at_end() {
+		current_char := peek()
+		if current_char == ' ' || current_char == '\t' || current_char == '\n' {
+			if current_char == '\n' {
+				tokenizer.line += 1
+			}
+			advance()
+			//if is_at_end() {
+			//	return
+		} else {
+			break
+		}
+			//current_char = peek()
+	}
+}
+
 scan_token :: proc() -> Token
 {
 	// "123"
 	//  ^ ^
 	//  123 -> Token
 
+	// Hanlde whitespace and tab
+	skip_whitespace()
 	if is_at_end() {
 		return make_token(.EOF)
 	}
 
 	current_char := peek()
 
-	for current_char == ' ' {
-		advance()
-		if is_at_end() {
-			return make_token(.EOF)
+	//// Handle newlines
+	//for current_char == '\n' {
+	//	advance()
+	//	if is_at_end() {
+	//		return make_token(.EOF)
+	//	}
+	//	tokenizer.line += 1
+	//	current_char == peek()
+	//}
+
+	// Handle comments 
+	if current_char == '/' {
+		if tokenizer.pointer < len(tokenizer.source) -1 {
+			next_char := peek_next()
+			if next_char == '/' {
+				advance() // Consumes first and second slash
+				advance()
+				
+				current_char = peek()
+				for current_char != '\n' {
+					advance()
+					if is_at_end() {
+						return make_token(.EOF)
+					}
+					current_char = peek()
+				}
+				advance()
+				if is_at_end() {
+					return make_token(.EOF)
+				}
+
+				skip_whitespace()
+				if is_at_end() {
+					return make_token(.EOF)
+				}
+			}
 		}
-		current_char = peek()
 	}
+	current_char = peek()
+
 	tokenizer.start = tokenizer.pointer
 
 	// Other token symbols
