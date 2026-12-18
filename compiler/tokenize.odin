@@ -1,5 +1,6 @@
 package compiler
 
+import "core:c"
 import "core:fmt"
 
 
@@ -120,17 +121,17 @@ compound_match :: proc(current_char: u8, initial: u8, next: u8, initial_type: To
 				return make_token(next_type), true
 			} else {
 				advance()
-				return make_token(.ERROR), true
+				return make_token(.IGNORE), true
 			}
 		} else if next_char == ' ' {
 			return make_token(initial_type), true
 		} else {
 			advance()
-			return make_token(.ERROR), true
+			return make_token(.IGNORE), true
 		}
 	}
 
-	return make_token(.ERROR), false
+	return make_token(.IGNORE), false
 }
 
 skip_whitespace :: proc() {
@@ -296,7 +297,7 @@ scan_token :: proc() -> Token
 	// Number literal
 	if is_numeric(current_char) 
 	{
-		number := char_to_int(current_char)
+		//number := char_to_int(current_char)
 
 		advance()
 		if is_at_end() {
@@ -307,9 +308,8 @@ scan_token :: proc() -> Token
 		
 		for is_numeric(current_char)
 		{
-			number *= 10
-			number += char_to_int(current_char)
-
+			//number *= 10
+			//number += char_to_int(current_char)
 			advance()
 			if is_at_end() {
 				return make_token(.NUMBER)
@@ -317,7 +317,8 @@ scan_token :: proc() -> Token
 
 			current_char = peek() 
 		}
-		if current_char == ' ' {
+		//return make_token(.NUMBER) TODO: 1adsd is separate
+		if current_char == ' ' || current_char == '\n' || current_char == ';' || is_at_end() {
 			return make_token(.NUMBER)
 		} else {
 			return make_token(.ERROR)
@@ -344,6 +345,23 @@ scan_token :: proc() -> Token
 		return make_token(.STRING)
 	}
 
+	// Identifier
+	if is_alphabetical(current_char) {
+		advance()
+		if is_at_end() {
+			return make_token(.IDENTIFIER)
+		}
+		current_char = peek()
+		for is_identifier_char(current_char) {
+			advance()
+			if is_at_end() {
+				return make_token(.IDENTIFIER)
+			}
+
+			current_char = peek()
+		}
+		return make_token(.IDENTIFIER)
+	}
 
 	// Handle all not .EOF tokens here
 	return make_token(.ERROR)
@@ -351,6 +369,23 @@ scan_token :: proc() -> Token
 
 is_numeric :: proc(chara: u8) -> bool {
 	return chara >= u8('0') && chara <= u8('9')
+}
+
+is_alphabetical :: proc(char: u8) -> bool 
+{
+	is_lower_case := char >= cast(u8) 'a' && char <= cast(u8) 'z'
+	is_upper_case := char >= cast(u8) 'A' && char <= cast(u8) 'Z' 
+
+	return is_lower_case || is_upper_case
+}
+
+is_identifier_char :: proc(char: u8) -> bool 
+{
+	is_alpha_p := is_alphabetical(char)
+	is_numeric_p := is_numeric(char)
+	is_underscore := char == cast(u8) '_'
+
+	return is_alpha_p || is_numeric_p || is_underscore
 }
 
 char_to_int :: proc(chara: u8) -> int {

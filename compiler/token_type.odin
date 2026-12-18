@@ -27,6 +27,6 @@ TokenType :: enum u8
 	// Dialogue
 	NAME, TEXT, RESPONSE, CUE,
 
-	ERROR,
+	IGNORE, ERROR,
 	EOF,
 }
