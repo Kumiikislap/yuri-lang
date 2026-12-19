@@ -345,22 +345,34 @@ scan_token :: proc() -> Token
 		return make_token(.STRING)
 	}
 
-	// Identifier
+	// Identifier or Keyword
 	if is_alphabetical(current_char) {
 		advance()
 		if is_at_end() {
-			return make_token(.IDENTIFIER)
+			if is_keyword() {
+				return make_keyword()
+			} else {
+				return make_token(.IDENTIFIER)
+			}
 		}
 		current_char = peek()
 		for is_identifier_char(current_char) {
 			advance()
 			if is_at_end() {
-				return make_token(.IDENTIFIER)
+				if is_keyword() {
+					return make_keyword()
+				} else {
+					return make_token(.IDENTIFIER)
+				}
 			}
 
 			current_char = peek()
 		}
-		return make_token(.IDENTIFIER)
+		if is_keyword() {
+			return make_keyword()
+		} else {
+			return make_token(.IDENTIFIER)
+		}
 	}
 
 	// Handle all not .EOF tokens here
@@ -399,6 +411,53 @@ make_token :: proc(type: TokenType) -> Token
 	line := tokenizer.line
 
 	return Token { lexeme, type, line }
+}
+
+KeywordPair :: struct {
+	lexeme: string,
+	tokentype: TokenType,
+}
+
+keywords :: [?]KeywordPair { 
+	KeywordPair { "yuri", .YURI },
+	KeywordPair { "and", .AND},
+	KeywordPair { "else", .ELSE},
+	KeywordPair { "false", .FALSE},
+	KeywordPair { "for", .FOR},
+	KeywordPair { "proc", .PROC},
+	KeywordPair { "if", .IF },
+	KeywordPair { "nil", .NIL },
+	KeywordPair { "or", .OR},
+	KeywordPair { "print", .PRINT},
+	KeywordPair { "return", .RETURN},
+	KeywordPair { "super", .SUPER},
+	KeywordPair { "this", .THIS},
+	KeywordPair { "true", .TRUE},
+	KeywordPair { "var", .VAR},
+	KeywordPair { "while", .WHILE},
+}
+
+
+is_keyword :: proc() -> bool {
+	lexeme := tokenizer.source[tokenizer.start:tokenizer.pointer]
+
+	for kwp in keywords {
+		if kwp.lexeme == lexeme {
+			return true
+		}
+	}
+
+	return false
+}
+
+make_keyword :: proc() -> Token {
+	lexeme := tokenizer.source[tokenizer.start:tokenizer.pointer]
+	for kwp in keywords {
+		if kwp.lexeme == lexeme {
+			return Token { lexeme, kwp.tokentype, tokenizer.line }
+		}
+	}
+	return Token { lexeme, .ERROR, tokenizer.line }
 }
 
 is_at_end :: proc() -> bool
