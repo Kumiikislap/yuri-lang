@@ -7,11 +7,16 @@ import compiler "compiler"
 
 interpret :: proc(source: string) -> vm.InterpretResult
 {
+	// Init vm
+	chunk := vm.make_chunk()
+	defer vm.delete_chunk(chunk)
 	// Compile
-	chunk := compiler.compile(source)
+	if (!compiler.compile(source, chunk)) {
+		return .COMPILE_ERROR
+	}
 
 	// Execute
-	//result := vm.interpret_chunk(&chunk)
+	result := vm.interpret_chunk(chunk)
 
 	return .OK
 }
@@ -37,7 +42,7 @@ repl :: proc()
 			fmt.println("Failed to interpret")
 			break
 		}
-		fmt.println("Got:", input)
+		//fmt.println("Got:", input)
 
 		// Print
 

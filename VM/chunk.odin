@@ -33,9 +33,11 @@ make_chunk :: proc(code_cap := 0, constants_cap := 0) -> ^Chunk {
 	chunk := new(Chunk)
 	code := make([dynamic]u8, 0, code_cap)
 	constants := make(ValueArray, 0, constants_cap)
+	line_numbers := make(map[int]int)
 
 	chunk.code = code
 	chunk.constants = constants
+	chunk.line_numbers = line_numbers
 
 	return chunk
 }

@@ -20,7 +20,7 @@ TokenType :: enum u8
 
 	// Keywords
 	YURI,
-	AND, CLASS, ELSE, FALSE,
+	STRUCT, AND, CLASS, ELSE, FALSE,
 	FOR, PROC, IF, NIL, OR,
 	PRINT, RETURN, SUPER, THIS,
 	TRUE, VAR, WHILE,

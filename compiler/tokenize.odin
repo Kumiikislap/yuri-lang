@@ -1,6 +1,5 @@
 package compiler
 
-import "core:c"
 import "core:fmt"
 
 
@@ -46,14 +45,15 @@ tokenize :: proc(source: string) -> []Token
 			break
 		} else if token.type == .ERROR {
 			fmt.printf("ERROR: '%v'", token.lexeme)
-		} else {
+		}
+		else {
 			fmt.printf("'%v' '%v'", token.lexeme, token.type)
 		}
 		//if token.type == .EOF {
 		//	break
 		//}
 	}
-	fmt.println()
+//	fmt.println()
 	tokens := make([]Token, 1)
 	return tokens
 }
@@ -420,6 +420,7 @@ KeywordPair :: struct {
 
 keywords :: [?]KeywordPair { 
 	KeywordPair { "yuri", .YURI },
+	KeywordPair { "struct", .STRUCT},
 	KeywordPair { "and", .AND},
 	KeywordPair { "else", .ELSE},
 	KeywordPair { "false", .FALSE},
