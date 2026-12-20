@@ -26,7 +26,7 @@ TokenType :: enum u8
 	TRUE, VAR, WHILE,
 
 	// Dialogue
-	NAME, TEXT, RESPONSE, CUE,
+	NAME, DIALOGUE_TEXT, RESPONSE, CUE,
 
 	IGNORE, ERROR,
 	EOF,

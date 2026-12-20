@@ -31,6 +31,8 @@ tokenize :: proc(source: string) -> []Token
 {
 	init_tokenizer(source)
 	current_line := -1
+
+	tokens := make([dynamic]Token)
 	for { 
 		token := scan_token()
 
@@ -52,10 +54,11 @@ tokenize :: proc(source: string) -> []Token
 		//if token.type == .EOF {
 		//	break
 		//}
+		append(&tokens, token)
 	}
 //	fmt.println()
-	tokens := make([]Token, 1)
-	return tokens
+	// maybe leaks memory??
+	return tokens[:]
 }
 
 TokenPair :: struct 
@@ -93,16 +96,19 @@ compound_tokens :: [?]CompoundToken {
 	CompoundToken { '<', '=', .LESS, .LESS_EQUAL},
 }
 
-// bound checks this mfs
+// fragile bound asf
 // Consume a rune
 advance :: proc() {
+	if is_at_end() do return 
 	tokenizer.pointer += 1
 }
 
 peek :: proc() -> u8 {
+	if is_at_end() do return 0
 	return tokenizer.source[tokenizer.pointer]
 }
 peek_next :: proc() -> u8 {
+	if tokenizer.pointer + 1 >= len(tokenizer.source) do return 0
 	return tokenizer.source[tokenizer.pointer + 1]
 }
 
@@ -463,5 +469,5 @@ make_keyword :: proc() -> Token {
 
 is_at_end :: proc() -> bool
 {
-	return tokenizer.pointer == len(tokenizer.source)
+	return tokenizer.pointer >= len(tokenizer.source)
 }
