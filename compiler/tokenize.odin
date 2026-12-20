@@ -87,6 +87,7 @@ single_chars :: [?]TokenPair {
 	TokenPair { '+', .PLUS},
 	TokenPair { '/', .SLASH},
 	TokenPair { '*', .STAR},
+	TokenPair { '!', .BANG},
 }
 
 compound_tokens :: [?]CompoundToken {
@@ -303,7 +304,6 @@ scan_token :: proc() -> Token
 	// Number literal
 	if is_numeric(current_char) 
 	{
-		//number := char_to_int(current_char)
 
 		advance()
 		if is_at_end() {
@@ -323,12 +323,33 @@ scan_token :: proc() -> Token
 
 			current_char = peek() 
 		}
-		//return make_token(.NUMBER) TODO: 1adsd is separate
-		if current_char == ' ' || current_char == '\n' || current_char == ';' || is_at_end() {
-			return make_token(.NUMBER)
-		} else {
-			return make_token(.ERROR)
+		
+		// floats
+		if current_char == '.' {
+			advance()
+			if is_at_end() {
+				return make_token(.NUMBER)
+			}
+
+			current_char = peek() 
+			
+			for is_numeric(current_char)
+			{
+				advance()
+				if is_at_end() {
+					return make_token(.NUMBER)
+				}
+
+				current_char = peek() 
+			}
 		}
+		//return make_token(.NUMBER)
+		//if current_char == ' ' || current_char == '\n' || current_char == ';' || is_at_end() {
+		//	return make_token(.NUMBER)
+		//} else {
+		//	return make_token(.ERROR)
+		//}
+		return make_token(.ERROR)
 	}
 
 	// String literal

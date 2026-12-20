@@ -160,6 +160,17 @@ unary :: proc()
 	// Emit the operator instruction.
 	#partial switch operator_type {
 		case .MINUS: emit_byte(cast(u8) vm.OpCode.OP_NEGATE)
+		case .BANG: emit_byte(cast(u8) vm.OpCode.OP_NOT)
+	}
+}
+
+literal :: proc() {
+	#partial switch parser.previous.type 
+	{
+		case .FALSE: emit_byte(cast(u8) vm.OpCode.OP_FALSE)
+		case .NIL: emit_byte(cast(u8) vm.OpCode.OP_NIL)
+		case .TRUE: emit_byte(cast(u8) vm.OpCode.OP_TRUE)
+		case: return
 	}
 }
 
@@ -177,7 +188,7 @@ rules := [TokenType]ParseRule {
 	.SEMICOLON = ParseRule { nil, nil, .PREC_NONE },
 	.SLASH = ParseRule { nil, binary, .PREC_FACTOR},
 	.STAR = ParseRule { nil, binary, .PREC_FACTOR},
-	.BANG = ParseRule { nil, nil, .PREC_NONE },
+	.BANG = ParseRule { unary, nil, .PREC_NONE },
 	.BANG_EQUAL = ParseRule { nil, nil, .PREC_NONE },
 	.EQUAL = ParseRule { nil, nil, .PREC_NONE },
 	.EQUAL_EQUAL = ParseRule { nil, nil, .PREC_NONE },
@@ -191,17 +202,17 @@ rules := [TokenType]ParseRule {
 	.AND = ParseRule { nil, nil, .PREC_NONE },
 	.CLASS = ParseRule { nil, nil, .PREC_NONE },
 	.ELSE = ParseRule { nil, nil, .PREC_NONE },
-	.FALSE = ParseRule { nil, nil, .PREC_NONE },
+	.FALSE = ParseRule { literal, nil, .PREC_NONE },
 	.FOR = ParseRule { nil, nil, .PREC_NONE },
 	.PROC = ParseRule { nil, nil, .PREC_NONE },
 	.IF = ParseRule { nil, nil, .PREC_NONE },
-	.NIL = ParseRule { nil, nil, .PREC_NONE },
+	.NIL = ParseRule { literal, nil, .PREC_NONE },
 	.OR = ParseRule { nil, nil, .PREC_NONE },
 	.PRINT = ParseRule { nil, nil, .PREC_NONE },
 	.RETURN = ParseRule { nil, nil, .PREC_NONE },
 	.SUPER = ParseRule { nil, nil, .PREC_NONE },
 	.THIS = ParseRule { nil, nil, .PREC_NONE },
-	.TRUE = ParseRule { nil, nil, .PREC_NONE },
+	.TRUE = ParseRule { literal, nil, .PREC_NONE },
 	.VAR = ParseRule { nil, nil, .PREC_NONE },
 	.WHILE = ParseRule { nil, nil, .PREC_NONE },
 	.IGNORE = ParseRule { nil, nil, .PREC_NONE },
@@ -297,13 +308,13 @@ compile :: proc(source: string, chunk: ^vm.Chunk) -> bool
 
 	end_compiler()
 
-	//parser_consume(.EOF, "Expected end of expression")
 
 	// Tokenize  NOTE: FOR DEBUG!!
 	//tokens := tokenize(source)
 
 	// Output bytecode operations
 	//compile_to_bytecode(tokens, chunk)
+	//parser_consume(.EOF, "Expected end of expression")
 
 	return !parser.had_error
 }
