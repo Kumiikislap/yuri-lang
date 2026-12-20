@@ -349,7 +349,7 @@ scan_token :: proc() -> Token
 		//} else {
 		//	return make_token(.ERROR)
 		//}
-		return make_token(.ERROR)
+		return make_token(.NUMBER)
 	}
 
 	// String literal

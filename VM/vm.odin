@@ -153,10 +153,53 @@ run_division :: proc() -> bool
 
 	#partial  switch val_a in a 
 	{
-	case f64:
+		case f64:
+			val_b, ok := b.(f64)
+			if ok {
+				result := val_a / val_b
+				push(virtual_machine.stack, result)
+				return true
+			} else {
+				// b is not f64
+				return false
+			}
+		case:
+			return false
+	}
+}
+
+run_greater :: proc() -> bool 
+{
+	b:= pop(virtual_machine.stack) 
+	a:= pop(virtual_machine.stack) 
+
+	#partial switch val_a in a {
+		case f64:
 		val_b, ok := b.(f64)
 		if ok {
-			result := val_a / val_b
+			result := val_a > val_b
+			push(virtual_machine.stack, result)
+			return true
+		} else {
+			// b is not f64
+			return false
+		}
+	case:
+		return false
+	}
+}
+
+run_less :: proc() -> bool 
+{
+	// ... 2 3 <
+	b:= pop(virtual_machine.stack) // 3
+	a:= pop(virtual_machine.stack) // 2
+
+	#partial switch val_a in a {
+		case f64:
+		val_b, ok := b.(f64)
+		if ok {
+			result := val_a < val_b
 			push(virtual_machine.stack, result)
 			return true
 		} else {
@@ -215,6 +258,16 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 				push(virtual_machine.stack, value_make_bool(false))
 			case .OP_TRUE:
 				push(virtual_machine.stack, value_make_bool(true))
+			case .OP_EQUAL:
+				value1 := pop(virtual_machine.stack)
+				value2 := pop(virtual_machine.stack)
+				push(virtual_machine.stack, value1 == value2)
+			case .OP_GREATER:
+				ok := run_greater()
+				if !ok do return .RUNTIME_ERROR
+			case .OP_LESS:
+				ok := run_less()
+				if !ok do return .RUNTIME_ERROR
 			case .OP_ADD:
 				ok := run_add()
 				if !ok do return .RUNTIME_ERROR

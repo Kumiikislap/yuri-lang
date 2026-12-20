@@ -102,6 +102,14 @@ emit_bytes :: proc(byte1: u8, byte2: u8)
 	emit_byte(byte2)
 }
 
+// TODO: Proc Overload it
+
+emit_bytes_ops :: proc(byte1: vm.OpCode, byte2: vm.OpCode)
+{
+	emit_byte(u8(byte1))
+	emit_byte(u8(byte2))
+}
+
 emit_return :: proc() {
 	emit_byte(u8(vm.OpCode.OP_RETURN))
 }
@@ -128,10 +136,16 @@ binary :: proc()
 
 	#partial switch (operator_type) 
 	{
-		case .PLUS:	   emit_byte(cast(u8) vm.OpCode.OP_ADD); break;
-		case .MINUS:   emit_byte(cast(u8) vm.OpCode.OP_SUB); break;
-		case .STAR:	   emit_byte(cast(u8) vm.OpCode.OP_MULTIPLY); break;
-		case .SLASH:   emit_byte(cast(u8) vm.OpCode.OP_DIVIDE); break;
+		case .PLUS:           emit_byte(cast(u8) vm.OpCode.OP_ADD); break;
+		case .MINUS:          emit_byte(cast(u8) vm.OpCode.OP_SUB); break;
+		case .STAR:           emit_byte(cast(u8) vm.OpCode.OP_MULTIPLY); break;
+		case .SLASH:          emit_byte(cast(u8) vm.OpCode.OP_DIVIDE); break;
+		case .EQUAL_EQUAL:    emit_byte(cast(u8) vm.OpCode.OP_EQUAL)
+		case .BANG_EQUAL:     emit_bytes_ops(vm.OpCode.OP_EQUAL, vm.OpCode.OP_NOT)
+		case .GREATER:        emit_byte(cast(u8) vm.OpCode.OP_GREATER)
+		case .GREATER_EQUAL:  emit_bytes_ops(vm.OpCode.OP_LESS, vm.OpCode.OP_NOT) 
+		case .LESS:           emit_byte(cast(u8) vm.OpCode.OP_LESS)
+		case .LESS_EQUAL:     emit_bytes_ops(vm.OpCode.OP_GREATER, vm.OpCode.OP_NOT)
 		case: return; // Unreachable
 	}
 }
@@ -191,11 +205,11 @@ rules := [TokenType]ParseRule {
 	.BANG = ParseRule { unary, nil, .PREC_NONE },
 	.BANG_EQUAL = ParseRule { nil, nil, .PREC_NONE },
 	.EQUAL = ParseRule { nil, nil, .PREC_NONE },
-	.EQUAL_EQUAL = ParseRule { nil, nil, .PREC_NONE },
-	.GREATER = ParseRule { nil, nil, .PREC_NONE },
-	.GREATER_EQUAL = ParseRule { nil, nil, .PREC_NONE },
-	.LESS = ParseRule { nil, nil, .PREC_NONE },
-	.LESS_EQUAL = ParseRule { nil, nil, .PREC_NONE },
+	.EQUAL_EQUAL = ParseRule { nil, binary, .PREC_EQUALITY},
+	.GREATER = ParseRule { nil, binary, .PREC_COMPARISON},
+	.GREATER_EQUAL = ParseRule { nil, binary, .PREC_COMPARISON},
+	.LESS = ParseRule { nil, binary, .PREC_COMPARISON},
+	.LESS_EQUAL = ParseRule { nil, binary, .PREC_COMPARISON},
 	.IDENTIFIER = ParseRule { nil, nil, .PREC_NONE },
 	.STRING = ParseRule { nil, nil, .PREC_NONE },
 	.NUMBER = ParseRule { number, nil, .PREC_NONE },
