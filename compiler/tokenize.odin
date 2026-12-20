@@ -31,6 +31,8 @@ tokenize :: proc(source: string) -> []Token
 {
 	init_tokenizer(source)
 	current_line := -1
+
+	tokens := make([dynamic]Token)
 	for { 
 		token := scan_token()
 
@@ -45,22 +47,32 @@ tokenize :: proc(source: string) -> []Token
 			break
 		} else if token.type == .ERROR {
 			fmt.printf("ERROR: '%v'", token.lexeme)
-		} else {
-			fmt.printf("'%v'", token.lexeme)
+		}
+		else {
+			fmt.printf("'%v' '%v'", token.lexeme, token.type)
 		}
 		//if token.type == .EOF {
 		//	break
 		//}
+		append(&tokens, token)
 	}
-	fmt.println()
-	tokens := make([]Token, 1)
-	return tokens
+//	fmt.println()
+	// maybe leaks memory??
+	return tokens[:]
 }
 
 TokenPair :: struct 
 {
 	target: u8,
 	type: TokenType
+}
+
+CompoundToken :: struct 
+{
+	initial: u8,
+	next: u8,
+	initial_type: TokenType,
+	next_type: TokenType,
 }
 
 single_chars :: [?]TokenPair {
@@ -75,16 +87,75 @@ single_chars :: [?]TokenPair {
 	TokenPair { '+', .PLUS},
 	TokenPair { '/', .SLASH},
 	TokenPair { '*', .STAR},
-
+	TokenPair { '!', .BANG},
 }
 
+compound_tokens :: [?]CompoundToken {
+	CompoundToken { '!', '=', .BANG, .BANG_EQUAL },
+	CompoundToken { '=', '=', .EQUAL, .EQUAL_EQUAL},
+	CompoundToken { '>', '=', .GREATER, .GREATER_EQUAL},
+	CompoundToken { '<', '=', .LESS, .LESS_EQUAL},
+}
+
+// fragile bound asf
 // Consume a rune
 advance :: proc() {
+	if is_at_end() do return 
 	tokenizer.pointer += 1
 }
 
 peek :: proc() -> u8 {
+	if is_at_end() do return 0
 	return tokenizer.source[tokenizer.pointer]
+}
+peek_next :: proc() -> u8 {
+	if tokenizer.pointer + 1 >= len(tokenizer.source) do return 0
+	return tokenizer.source[tokenizer.pointer + 1]
+}
+
+compound_match :: proc(current_char: u8, initial: u8, next: u8, initial_type: TokenType, 
+	next_type: TokenType) -> (Token, bool) {
+	if current_char == initial {
+		advance()
+		if is_at_end() {
+			return make_token(initial_type), true
+		}
+
+		next_char := peek()
+		if next_char == next {
+			advance()
+			if is_at_end() || peek() == ' ' {
+				return make_token(next_type), true
+			} else {
+				advance()
+				return make_token(.IGNORE), true
+			}
+		} else if next_char == ' ' {
+			return make_token(initial_type), true
+		} else {
+			advance()
+			return make_token(.IGNORE), true
+		}
+	}
+
+	return make_token(.IGNORE), false
+}
+
+skip_whitespace :: proc() {
+	for !is_at_end() {
+		current_char := peek()
+		if current_char == ' ' || current_char == '\t' || current_char == '\n' {
+			if current_char == '\n' {
+				tokenizer.line += 1
+			}
+			advance()
+			//if is_at_end() {
+			//	return
+		} else {
+			break
+		}
+			//current_char = peek()
+	}
 }
 
 scan_token :: proc() -> Token
@@ -93,19 +164,54 @@ scan_token :: proc() -> Token
 	//  ^ ^
 	//  123 -> Token
 
+	// Hanlde whitespace and tab
+	skip_whitespace()
 	if is_at_end() {
 		return make_token(.EOF)
 	}
 
 	current_char := peek()
 
-	for current_char == ' ' {
-		advance()
-		if is_at_end() {
-			return make_token(.EOF)
+	//// Handle newlines
+	//for current_char == '\n' {
+	//	advance()
+	//	if is_at_end() {
+	//		return make_token(.EOF)
+	//	}
+	//	tokenizer.line += 1
+	//	current_char == peek()
+	//}
+
+	// Handle comments 
+	if current_char == '/' {
+		if tokenizer.pointer < len(tokenizer.source) -1 {
+			next_char := peek_next()
+			if next_char == '/' {
+				advance() // Consumes first and second slash
+				advance()
+				
+				current_char = peek()
+				for current_char != '\n' {
+					advance()
+					if is_at_end() {
+						return make_token(.EOF)
+					}
+					current_char = peek()
+				}
+				advance()
+				if is_at_end() {
+					return make_token(.EOF)
+				}
+
+				skip_whitespace()
+				if is_at_end() {
+					return make_token(.EOF)
+				}
+			}
 		}
-		current_char = peek()
 	}
+	current_char = peek()
+
 	tokenizer.start = tokenizer.pointer
 
 	// Other token symbols
@@ -118,7 +224,8 @@ scan_token :: proc() -> Token
 	//	return make_token(.RIGHT_PAREN)
 	//}
 
-	for it in single_chars {
+	// Single Character
+	for it in single_chars{
 		target := it.target
 		type := it.type
 		if current_char == target {
@@ -127,9 +234,76 @@ scan_token :: proc() -> Token
 		}
 	}
 
+	// One or two character
+	for it in compound_tokens{
+		//using it
+		initial := it.initial
+		next := it.next
+		initial_type := it.initial_type
+		next_type := it.next_type
+
+		token, ok := compound_match(current_char, initial, next, initial_type, next_type)
+		if ok {
+			return token
+		}
+	}
+	//token, ok := compound_match('!', '=', .BANG, .BANG_EQUAL)
+	//if ok {
+	//	return token
+	//}
+	//token, ok := compound_match('!', '=', .BANG, .BANG_EQUAL)
+	//if ok {
+	//	return token
+	//}
+	//if current_char == '!' {
+	//	advance()
+	//	if is_at_end() {
+	//		return make_token(.BANG)
+	//	}
+
+	//	next_char := peek()
+	//	if next_char == '=' {
+	//		advance()
+	//		if is_at_end() || peek() == ' ' {
+	//			return make_token(.BANG_EQUAL)
+	//		} else {
+	//			advance()
+	//			return make_token(.ERROR)
+	//		}
+	//	} else if next_char == ' ' {
+	//		return make_token(.BANG)
+	//	} else {
+	//		advance()
+	//		return make_token(.ERROR)
+	//	}
+	//}
+	//if current_char == '!' {
+	//	advance()
+	//	if is_at_end() {
+	//		return make_token(.BANG)
+	//	}
+
+	//	next_char := peek()
+	//	if next_char == '=' {
+	//		advance()
+	//		if is_at_end() || peek() == ' ' {
+	//			return make_token(.BANG_EQUAL)
+	//		} else {
+	//			advance()
+	//			return make_token(.ERROR)
+	//		}
+	//	} else if next_char == ' ' {
+	//		return make_token(.BANG)
+	//	} else {
+	//		advance()
+	//		return make_token(.ERROR)
+	//	}
+	//}
+
+
+	// Number literal
 	if is_numeric(current_char) 
 	{
-		number := char_to_int(current_char)
 
 		advance()
 		if is_at_end() {
@@ -140,9 +314,8 @@ scan_token :: proc() -> Token
 		
 		for is_numeric(current_char)
 		{
-			number *= 10
-			number += char_to_int(current_char)
-
+			//number *= 10
+			//number += char_to_int(current_char)
 			advance()
 			if is_at_end() {
 				return make_token(.NUMBER)
@@ -150,13 +323,84 @@ scan_token :: proc() -> Token
 
 			current_char = peek() 
 		}
-		if current_char == ' ' {
-			return make_token(.NUMBER)
-		} else {
-			return make_token(.ERROR)
+		
+		// floats
+		if current_char == '.' {
+			advance()
+			if is_at_end() {
+				return make_token(.NUMBER)
+			}
+
+			current_char = peek() 
+			
+			for is_numeric(current_char)
+			{
+				advance()
+				if is_at_end() {
+					return make_token(.NUMBER)
+				}
+
+				current_char = peek() 
+			}
 		}
+		//return make_token(.NUMBER)
+		//if current_char == ' ' || current_char == '\n' || current_char == ';' || is_at_end() {
+		//	return make_token(.NUMBER)
+		//} else {
+		//	return make_token(.ERROR)
+		//}
+		return make_token(.ERROR)
 	}
 
+	// String literal
+	if current_char == '"' {
+		advance()
+		if is_at_end() {
+			return make_token(.ERROR) // TODO: Make a good err msg
+		}
+		current_char = peek()
+		for current_char != '"'
+		{
+			advance()
+			if is_at_end() {
+				return make_token(.ERROR) // TODO: Make a good err msg
+			}
+			current_char = peek()
+		}
+		// Eventually a quote and consume it
+		advance()
+		return make_token(.STRING)
+	}
+
+	// Identifier or Keyword
+	if is_alphabetical(current_char) {
+		advance()
+		if is_at_end() {
+			if is_keyword() {
+				return make_keyword()
+			} else {
+				return make_token(.IDENTIFIER)
+			}
+		}
+		current_char = peek()
+		for is_identifier_char(current_char) {
+			advance()
+			if is_at_end() {
+				if is_keyword() {
+					return make_keyword()
+				} else {
+					return make_token(.IDENTIFIER)
+				}
+			}
+
+			current_char = peek()
+		}
+		if is_keyword() {
+			return make_keyword()
+		} else {
+			return make_token(.IDENTIFIER)
+		}
+	}
 
 	// Handle all not .EOF tokens here
 	return make_token(.ERROR)
@@ -164,6 +408,23 @@ scan_token :: proc() -> Token
 
 is_numeric :: proc(chara: u8) -> bool {
 	return chara >= u8('0') && chara <= u8('9')
+}
+
+is_alphabetical :: proc(char: u8) -> bool 
+{
+	is_lower_case := char >= cast(u8) 'a' && char <= cast(u8) 'z'
+	is_upper_case := char >= cast(u8) 'A' && char <= cast(u8) 'Z' 
+
+	return is_lower_case || is_upper_case
+}
+
+is_identifier_char :: proc(char: u8) -> bool 
+{
+	is_alpha_p := is_alphabetical(char)
+	is_numeric_p := is_numeric(char)
+	is_underscore := char == cast(u8) '_'
+
+	return is_alpha_p || is_numeric_p || is_underscore
 }
 
 char_to_int :: proc(chara: u8) -> int {
@@ -179,7 +440,55 @@ make_token :: proc(type: TokenType) -> Token
 	return Token { lexeme, type, line }
 }
 
+KeywordPair :: struct {
+	lexeme: string,
+	tokentype: TokenType,
+}
+
+keywords :: [?]KeywordPair { 
+	KeywordPair { "yuri", .YURI },
+	KeywordPair { "struct", .STRUCT},
+	KeywordPair { "and", .AND},
+	KeywordPair { "else", .ELSE},
+	KeywordPair { "false", .FALSE},
+	KeywordPair { "for", .FOR},
+	KeywordPair { "proc", .PROC},
+	KeywordPair { "if", .IF },
+	KeywordPair { "nil", .NIL },
+	KeywordPair { "or", .OR},
+	KeywordPair { "print", .PRINT},
+	KeywordPair { "return", .RETURN},
+	KeywordPair { "super", .SUPER},
+	KeywordPair { "this", .THIS},
+	KeywordPair { "true", .TRUE},
+	KeywordPair { "var", .VAR},
+	KeywordPair { "while", .WHILE},
+}
+
+
+is_keyword :: proc() -> bool {
+	lexeme := tokenizer.source[tokenizer.start:tokenizer.pointer]
+
+	for kwp in keywords {
+		if kwp.lexeme == lexeme {
+			return true
+		}
+	}
+
+	return false
+}
+
+make_keyword :: proc() -> Token {
+	lexeme := tokenizer.source[tokenizer.start:tokenizer.pointer]
+	for kwp in keywords {
+		if kwp.lexeme == lexeme {
+			return Token { lexeme, kwp.tokentype, tokenizer.line }
+		}
+	}
+	return Token { lexeme, .ERROR, tokenizer.line }
+}
+
 is_at_end :: proc() -> bool
 {
-	return tokenizer.pointer == len(tokenizer.source)
+	return tokenizer.pointer >= len(tokenizer.source)
 }

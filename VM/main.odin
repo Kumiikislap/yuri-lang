@@ -24,16 +24,16 @@ main :: proc()
 	defer delete_chunk(chunk)
 
 	// 3 * 2 + 1 - 15
-	add_constants(chunk, 3, 1)
-	add_constants(chunk, 2, 2)
-	add_op(chunk, .OP_MULTIPLY, 3)
-	add_constants(chunk, 1, 2)
-	add_op(chunk, .OP_ADD, 3)
-	add_constants(chunk, 15, 2)
-	add_op(chunk, .OP_SUB, 0)
+	//add_constants(chunk, 3, 1)
+	//add_constants(chunk, 2, 2)
+	//add_op(chunk, .OP_MULTIPLY, 3)
+	//add_constants(chunk, 1, 2)
+	//add_op(chunk, .OP_ADD, 3)
+	//add_constants(chunk, 15, 2)
+	//add_op(chunk, .OP_SUB, 0)
 
 	//add_op(chunk, .OP_MULTIPLY, 3) // First thing u put in the stack is the first argument
-	add_op(chunk, .OP_RETURN, 5)
+	//add_op(chunk, .OP_RETURN, 5)
 
 	////chunk : Chunk = {code, values}
 	////defer delete_chunk(&chunk)

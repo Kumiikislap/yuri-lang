@@ -65,7 +65,7 @@ read_byte :: #force_inline proc() -> u8
 read_constant :: #force_inline proc() -> Value
 {
 	address := read_byte()
-	value := virtual_machine.chunk.constants[address]
+	value := virtual_machine.chunk.constants[address] // out of bounds here
 
 	return value
 }
@@ -81,9 +81,108 @@ apply :: proc(op: proc(a: Value, b: Value) -> Value)
 	push(virtual_machine.stack, result)
 }
 
+run_add :: proc() -> bool
+{
+	b := pop(virtual_machine.stack)
+	a := pop(virtual_machine.stack)
 
+	#partial  switch val_a in a 
+	{
+	case f64:
+		val_b, ok := b.(f64)
+		if ok {
+			result := val_a + val_b
+			push(virtual_machine.stack, result)
+			return true
+		} else {
+			// b is not f64
+			return false
+		}
+	case:
+		return false
+	}
+}
+
+run_sub :: proc() -> bool
+{
+	b := pop(virtual_machine.stack)
+	a := pop(virtual_machine.stack)
+
+	#partial  switch val_a in a 
+	{
+	case f64:
+		val_b, ok := b.(f64)
+		if ok {
+			result := val_a - val_b
+			push(virtual_machine.stack, result)
+			return true
+		} else {
+			// b is not f64
+			return false
+		}
+	case:
+		return false
+	}
+}
+
+run_multiplication :: proc() -> bool
+{
+	b := pop(virtual_machine.stack)
+	a := pop(virtual_machine.stack)
+
+	#partial  switch val_a in a 
+	{
+	case f64:
+		val_b, ok := b.(f64)
+		if ok {
+			result := val_a * val_b
+			push(virtual_machine.stack, result)
+			return true
+		} else {
+			// b is not f64
+			return false
+		}
+	case:
+		return false
+	}
+}
+run_division :: proc() -> bool
+{
+	b := pop(virtual_machine.stack)
+	a := pop(virtual_machine.stack)
+
+	#partial  switch val_a in a 
+	{
+	case f64:
+		val_b, ok := b.(f64)
+		if ok {
+			result := val_a / val_b
+			push(virtual_machine.stack, result)
+			return true
+		} else {
+			// b is not f64
+			return false
+		}
+	case:
+		return false
+	}
+}
+
+is_falsy :: proc(value: Value) -> Value 
+{
+	#partial switch v in value {
+		case f64: 
+			return v == 0.0
+		case bool:
+			return !v
+		case Nil:
+			return true
+		case:
+			return false
+	}
+}
 // Execute bytecode and push to stack
-run :: proc() -> InterpretResult
+run :: proc() -> InterpretResult    // TODO Also return an error message
 {
 	for {
 		when DEBUG_TRACE
@@ -110,13 +209,36 @@ run :: proc() -> InterpretResult
 				when DEBUG {
 					fmt.printfln("Value: %v", value)
 				}
-			case .OP_ADD:      apply(proc(a: Value, b: Value) -> Value { return a + b })
-			case .OP_SUB:      apply(proc(a: Value, b: Value) -> Value { return a - b })
-			case .OP_MULTIPLY: apply(proc(a: Value, b: Value) -> Value { return a * b })
-			case .OP_DIVIDE:   apply(proc(a: Value, b: Value) -> Value { return a / b })
+			case .OP_NIL:
+				push(virtual_machine.stack, value_make_nil())
+			case .OP_FALSE:
+				push(virtual_machine.stack, value_make_bool(false))
+			case .OP_TRUE:
+				push(virtual_machine.stack, value_make_bool(true))
+			case .OP_ADD:
+				ok := run_add()
+				if !ok do return .RUNTIME_ERROR
+			case .OP_SUB:
+				ok := run_sub()
+				if !ok do return .RUNTIME_ERROR
+			case .OP_DIVIDE:     
+				ok := run_division()
+				if !ok do return .RUNTIME_ERROR
+			case .OP_MULTIPLY:     
+				ok := run_multiplication()
+				if !ok do return .RUNTIME_ERROR
 			case .OP_NEGATE:
 				value := pop(virtual_machine.stack)
-				push(virtual_machine.stack, - value)
+				f_val, ok := value.(f64)
+				if ok {
+					push(virtual_machine.stack, -f_val)
+				} else {
+					return .RUNTIME_ERROR
+				}
+			case .OP_NOT:
+				value := pop(virtual_machine.stack)
+				new_value := is_falsy(value)
+				push(virtual_machine.stack, new_value)
 			case .OP_RETURN:
 				value := pop(virtual_machine.stack)
 				fmt.println(value)

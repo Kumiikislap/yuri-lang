@@ -13,18 +13,21 @@ Chunk :: struct {
 	constants: ValueArray,
 }
 
-add_constants :: proc(chunk: ^Chunk, value: Value, line_number: int)
+add_constants :: proc(chunk: ^Chunk, value: Value, line_number: int) -> int
 {
 	append(&chunk.constants, value)
 	constant_idx := len(chunk.constants) - 1
 
-	add_op(chunk, .OP_CONSTANT, line_number)
+	write_chunk(chunk, .OP_CONSTANT, line_number)
 	append(&chunk.code, u8(constant_idx))
+
+	return constant_idx
 }
 
-add_op :: proc(chunk: ^Chunk, op: OpCode, line_number: int)
+// formerly add_op
+write_chunk :: proc(chunk: ^Chunk, byte: OpCode, line_number: int)
 {
-	append(&chunk.code, u8(op))
+	append(&chunk.code, u8(byte))
 
 	chunk.line_numbers[len(chunk.code) -1] = line_number
 }
@@ -33,9 +36,11 @@ make_chunk :: proc(code_cap := 0, constants_cap := 0) -> ^Chunk {
 	chunk := new(Chunk)
 	code := make([dynamic]u8, 0, code_cap)
 	constants := make(ValueArray, 0, constants_cap)
+	line_numbers := make(map[int]int)
 
 	chunk.code = code
 	chunk.constants = constants
+	chunk.line_numbers = line_numbers
 
 	return chunk
 }

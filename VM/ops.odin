@@ -1,8 +1,14 @@
 package vm
 
 
+// TODO: Operators for dialogues
+
 OpCode :: enum u8 { 
 	OP_CONSTANT,
+	OP_NIL,
+	OP_TRUE,
+	OP_FALSE,
+	OP_NOT,
 	OP_ADD,
 	OP_SUB,
 	OP_MULTIPLY,
