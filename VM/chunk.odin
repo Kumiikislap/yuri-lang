@@ -52,6 +52,23 @@ delete_chunk :: proc(chunk: ^Chunk) {
 	free(chunk)
 }
 
+get_value_type_string :: proc(value: Value) -> string 
+{
+	switch val in value
+	{
+	case Nil:
+		return "Nil"
+	// bool isnt stored in OP_CONSTANT
+	case bool:
+		return "boolean"
+	case f64:
+		return "number"
+	case Obj:
+		return "Obj"
+	}
+	return "unknown"
+}
+
 disassemble :: proc(chunk: ^Chunk) -> string
 {
 	//context.allocator = mem.panic_allocator()
@@ -99,7 +116,7 @@ disassemble :: proc(chunk: ^Chunk) -> string
 
 	for constant, index in chunk.constants 
 	{
-		output = strings.concatenate({output, fmt.tprintf("	%04v %v\n", index, constant)})
+		output = strings.concatenate({output, fmt.tprintf("	%04v %v  %v\n", index, constant, get_value_type_string(constant))})
 	}
 
 	output = strings.concatenate({output, "\n"})

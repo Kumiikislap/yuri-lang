@@ -1,5 +1,7 @@
 package compiler
 
+import "core:bytes"
+import "core:sys/valgrind"
 import vm "../VM"
 import "core:fmt"
 import "core:os"
@@ -188,6 +190,25 @@ literal :: proc() {
 	}
 }
 
+compile_string :: proc()
+{
+	string_token := parser.previous
+	lex := string_token.lexeme
+	contents := lex[1:len(lex) -1] // ignores the quotes
+
+	string_bytes := make([]u8, len(contents))
+	for idx in 0..<len(contents) {
+		string_bytes[idx] = contents[idx]
+	}
+	string_obj := vm.String {
+		lenght = len(contents),
+		rune_data = string_bytes,
+	}
+	value: vm.Value = cast(vm.Value)cast(vm.Obj)string_obj
+
+	emit_constant(value)
+}
+
 rules := [TokenType]ParseRule {
 	.YURI = ParseRule { nil, nil, .PREC_NONE },
 
@@ -211,7 +232,7 @@ rules := [TokenType]ParseRule {
 	.LESS = ParseRule { nil, binary, .PREC_COMPARISON},
 	.LESS_EQUAL = ParseRule { nil, binary, .PREC_COMPARISON},
 	.IDENTIFIER = ParseRule { nil, nil, .PREC_NONE },
-	.STRING = ParseRule { nil, nil, .PREC_NONE },
+	.STRING = ParseRule { compile_string, nil, .PREC_NONE },
 	.NUMBER = ParseRule { number, nil, .PREC_NONE },
 	.AND = ParseRule { nil, nil, .PREC_NONE },
 	.CLASS = ParseRule { nil, nil, .PREC_NONE },

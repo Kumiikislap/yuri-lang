@@ -211,6 +211,56 @@ run_less :: proc() -> bool
 	}
 }
 
+run_equal :: proc() -> bool 
+{
+	b:= pop(virtual_machine.stack) 
+	a:= pop(virtual_machine.stack) 
+
+	#partial switch val_a in a {
+		case Obj:
+			obj_b, ok := b.(Obj)
+			if ok {
+				str_a, ok_a := val_a.(String)
+				str_b, ok_b := obj_b.(String)
+				if ok_a && ok_b {
+					push(virtual_machine.stack, string_equal(str_a, str_b))
+					return true
+				} else {
+					push(virtual_machine.stack, false)
+					return true
+				}
+			}
+			else {
+				push(virtual_machine.stack, false)
+				return true
+			}
+		case Nil:
+			_, ok := b.(Nil)
+			push(virtual_machine.stack, ok)
+			return true
+		case bool:
+			val_b, ok := b.(bool)
+			if ok {
+				push(virtual_machine.stack, val_a == val_b)
+				return true
+			} else {
+				push(virtual_machine.stack, false)
+				return true
+			}
+		case f64:
+			val_b, ok:= b.(f64)
+			if ok {
+				push(virtual_machine.stack, val_a == val_b)
+				return true
+			} else {
+				push(virtual_machine.stack, false)
+				return true
+			}
+	}
+	return false
+}
+
+
 is_falsy :: proc(value: Value) -> Value 
 {
 	#partial switch v in value {
@@ -224,6 +274,7 @@ is_falsy :: proc(value: Value) -> Value
 			return false
 	}
 }
+
 // Execute bytecode and push to stack
 run :: proc() -> InterpretResult    // TODO Also return an error message
 {
@@ -259,9 +310,7 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 			case .OP_TRUE:
 				push(virtual_machine.stack, value_make_bool(true))
 			case .OP_EQUAL:
-				value1 := pop(virtual_machine.stack)
-				value2 := pop(virtual_machine.stack)
-				push(virtual_machine.stack, value1 == value2)
+				run_equal()
 			case .OP_GREATER:
 				ok := run_greater()
 				if !ok do return .RUNTIME_ERROR
@@ -294,6 +343,15 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 				push(virtual_machine.stack, new_value)
 			case .OP_RETURN:
 				value := pop(virtual_machine.stack)
+				obj_val, ok := value.(Obj)
+				if ok {
+					str_val, ok := obj_val.(String)
+					if ok {
+						str_val.rune_data[0] = 'h'
+						fmt.printf("\"%v\"\n", str_val)
+						return .OK
+					}
+				}
 				fmt.println(value)
 				return .OK
 		}
