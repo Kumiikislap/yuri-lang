@@ -25,11 +25,12 @@ add_constants :: proc(chunk: ^Chunk, value: Value, line_number: int) -> int
 }
 
 // formerly add_op
+// TODO: also count comment lines
 write_chunk :: proc(chunk: ^Chunk, byte: OpCode, line_number: int)
 {
 	append(&chunk.code, u8(byte))
 
-	chunk.line_numbers[len(chunk.code) -1] = line_number
+	chunk.line_numbers[len(chunk.code) -1] = line_number 
 }
 
 make_chunk :: proc(code_cap := 0, constants_cap := 0) -> ^Chunk {

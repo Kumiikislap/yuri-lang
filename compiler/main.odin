@@ -8,6 +8,7 @@ import "core:os"
 import "core:strconv"
 
 DEBUG_PRINT_CODE :: true
+DEBUG_PRINT_TOKENS :: false
 
 Parser :: struct 
 {
@@ -331,6 +332,7 @@ compile :: proc(source: string, chunk: ^vm.Chunk) -> bool
 	parser.had_error = false
 	parser.panic_mode = false
 
+	when !DEBUG_PRINT_TOKENS {
 	parser_advance()
 
 	for !match(.EOF) 
@@ -340,12 +342,15 @@ compile :: proc(source: string, chunk: ^vm.Chunk) -> bool
 	}
 
 	parser_consume(.EOF, "Exprected end of file.")
+	}
 
 	end_compiler()
 
 
 	// Tokenize  NOTE: FOR DEBUG!!
-	//tokens := tokenize(source)
+	when DEBUG_PRINT_TOKENS {
+		tokens := tokenize(source)
+	}
 
 	// Output bytecode operations
 	//compile_to_bytecode(tokens, chunk)

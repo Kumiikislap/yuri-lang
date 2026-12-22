@@ -9,7 +9,7 @@ STACK_CAPACITY :: 256
 Stack :: struct
 {
 	top: ^Value,   // Points to the top of the stack
-	values: []Value // Values of the stack
+	values: []Value // Values of the stack, is this a slice lol
 }
 
 make_stack :: proc(N: int) -> ^Stack

@@ -3,6 +3,8 @@ package vm
 import "core:mem"
 import "core:fmt"
 
+// TODO: Add proper error returns
+
 // Macros???  ifndef
 _DEBUG :: false
 DEBUG       ::  _DEBUG
@@ -46,6 +48,7 @@ interpret_chunk :: proc(chunk: ^Chunk) -> InterpretResult
 	virtual_machine.chunk = chunk
 	virtual_machine.instruction_pointer = &chunk.code[0]
 
+	// Execute bytecodes
 	return run()
 }
 
@@ -70,7 +73,7 @@ read_constant :: #force_inline proc() -> Value
 	return value
 }
 
-// make private
+// TODO: make private
 apply :: proc(op: proc(a: Value, b: Value) -> Value)
 {
 	b := pop(virtual_machine.stack)
@@ -275,13 +278,13 @@ is_falsy :: proc(value: Value) -> Value
 	}
 }
 
-// Execute bytecode and push to stack
+// Execute bytecodes
 run :: proc() -> InterpretResult    // TODO Also return an error message
 {
 	for {
+		// Print the contents of the stack
 		when DEBUG_TRACE
 		{
-			// Print the contents of the stack
 			fmt.println("---STACK---")
 			fmt.print("[")
 			for &value, i in &virtual_machine.stack.values
@@ -295,6 +298,7 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 			fmt.println("]")
 			fmt.println("---STACK---")
 		}
+		// Read instructions/byte
 		instruction := OpCode(read_byte())
 		switch instruction {
 			case .OP_CONSTANT:
@@ -342,17 +346,9 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 				new_value := is_falsy(value)
 				push(virtual_machine.stack, new_value)
 			case .OP_RETURN:
+				//fmt.println(virtual_machine.stack)
 				value := pop(virtual_machine.stack)
-				obj_val, ok := value.(Obj)
-				if ok {
-					str_val, ok := obj_val.(String)
-					if ok {
-						str_val.rune_data[0] = 'h'
-						fmt.printf("\"%v\"\n", str_val)
-						return .OK
-					}
-				}
-				fmt.println(value)
+				value_print(value)
 				return .OK
 		}
 	}

@@ -1,5 +1,7 @@
 package vm
 
+import "core:fmt"
+
 Nil :: struct {}
 
 String :: struct 
@@ -31,6 +33,24 @@ Value :: union #no_nil
 	bool,
 	f64,
 	Obj,
+}
+
+value_print :: proc(value: Value)
+{
+	switch val in value 
+	{
+		case Nil :
+			fmt.println("nil")
+		case bool:
+			fmt.printf("%v\n", val)
+		case f64:
+			fmt.printf("%v\n", val)
+		case Obj: 
+			str_val, _ := val.(String)
+			str := cast(string)str_val.rune_data
+
+			fmt.printfln("\"%v\"", str)
+	}
 }
 
 value_make_nil :: #force_inline proc() -> Value {
