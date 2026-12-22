@@ -171,7 +171,6 @@ skip_whitespace_and_comments :: proc() {
 			is_yuri :: proc() {
 				yuri := "yuri" 
 				if yuri == tokenizer.source[tokenizer.start:tokenizer.pointer] {
-					//fmt.println(tokenizer.source[tokenizer.start:tokenizer.pointer])
 					skip_comment()
 				}
 			}
@@ -185,42 +184,9 @@ skip_whitespace_and_comments :: proc() {
 				current_char = peek()
 			}
 			is_yuri()
-			//skip_comment()
-		//for is_identifier_char(current_char) {
-		//	advance()
-		//	if is_at_end() {
-			//if current_char == 'u' {
-			//	advance()
-			//	current_char = peek_next()
-			//	if current_char == 'r' {
-			//		advance()
-			//		current_char = peek_next()
-			//		if current_char == 'i' {
-			//			advance()
-			//			advance()
-			//			skip_comment()
-			//		}
-			//	}
-			//} else do return
-			//fmt.println(tokenizer.source[tokenizer.start:tokenizer.pointer])
-		//	yuri:= "yuri" 
-		//	skip_comment()
-		//	//check if yuri
-		//	//next_char := peek_next()
 		case:
 			return
 		}
-		//if current_char == ' ' || current_char == '\t' || current_char == '\n' {
-		//	if current_char == '\n' {
-		//		tokenizer.line += 1
-		//	}
-		//	advance()
-		//	//if is_at_end() {
-		//	//	return
-		//} else {
-		//	break
-		//}
-			//current_char = peek()
 	}
 }
 
