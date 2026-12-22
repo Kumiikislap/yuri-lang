@@ -15,16 +15,23 @@ VirtualMachine :: struct
 	chunk: ^Chunk,
 	instruction_pointer: ^u8,
 	stack: ^Stack,
+	objects: [dynamic]Obj,
 }
 
 virtual_machine : VirtualMachine
 
+// Freed at end of program
 init_vm :: proc()
 {
 	virtual_machine = VirtualMachine {
 		chunk = nil,
-		stack = make_stack(STACK_CAPACITY)
+		stack = make_stack(STACK_CAPACITY),
+		objects = make([dynamic]Obj), // I will not garbage collect anything
 	}
+}
+
+track_obj :: proc(obj: Obj) {
+	append(&virtual_machine.objects, obj)
 }
 
 free_vm :: proc()
@@ -49,7 +56,15 @@ interpret_chunk :: proc(chunk: ^Chunk) -> InterpretResult
 	virtual_machine.instruction_pointer = &chunk.code[0]
 
 	// Execute bytecodes
-	return run()
+	result := run()
+	
+	// Count allocated Objs
+	obj_count := len(virtual_machine.objects)
+	//fmt.printfln("Allocated %v objects in total", obj_count)
+	//fmt.printfln("Allocated %v in stack", virtual_machine.stack.values)
+	//fmt.println(virtual_machine.objects[:])
+
+	return result
 }
 
 //interpret :: proc(interpret_string, interpret_chunk) 
@@ -99,6 +114,44 @@ run_add :: proc() -> bool
 			return true
 		} else {
 			// b is not f64
+			return false
+		}
+	case Obj:
+		switch obj_type in val_a.type {
+		case String:
+			obj_b, ok_b := b.(Obj)
+			if !ok_b do return false
+
+			str_b, ok := obj_b.type.(String)
+			if !ok do return false
+
+			conc_len := obj_type.lenght + str_b.lenght
+			conc_data := make([]u8, conc_len)  // TODO: make a proper string allocator
+
+			for i in 0..<obj_type.lenght {
+				conc_data[i] = obj_type.rune_data[i]
+			}
+			for i in 0..<str_b.lenght {
+				conc_data[i + obj_type.lenght] = str_b.rune_data[i]
+			}
+
+			conc_string := String {
+				lenght = conc_len,
+				rune_data = conc_data
+			}
+
+			conc_obj := Obj {
+				type = conc_string
+			}
+
+			value := cast(Value)cast(Obj)conc_obj
+
+			// get pushed to stack
+			push(virtual_machine.stack, value)
+
+			// Who frees the string? -- hopefully the stack
+			return true
+		case:
 			return false
 		}
 	case:
@@ -223,8 +276,8 @@ run_equal :: proc() -> bool
 		case Obj:
 			obj_b, ok := b.(Obj)
 			if ok {
-				str_a, ok_a := val_a.(String)
-				str_b, ok_b := obj_b.(String)
+				str_a, ok_a := val_a.type.(String)
+				str_b, ok_b := obj_b.type.(String)
 				if ok_a && ok_b {
 					push(virtual_machine.stack, string_equal(str_a, str_b))
 					return true
@@ -275,6 +328,22 @@ is_falsy :: proc(value: Value) -> Value
 			return true
 		case:
 			return false
+	}
+}
+
+// TODO: Return specific errors
+print_object :: proc(value: Value)
+{
+	#partial switch obj_type in value {
+	case Obj:
+		switch type in obj_type.type
+		{
+			case String:
+				fmt.println(value)
+				push(virtual_machine.stack, value)
+			case:
+				fmt.println(value)
+		}
 	}
 }
 
@@ -345,6 +414,9 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 				value := pop(virtual_machine.stack)
 				new_value := is_falsy(value)
 				push(virtual_machine.stack, new_value)
+			case .OP_PRINT:
+				value := pop(virtual_machine.stack)
+				print_object(value)
 			case .OP_RETURN:
 				//fmt.println(virtual_machine.stack)
 				value := pop(virtual_machine.stack)

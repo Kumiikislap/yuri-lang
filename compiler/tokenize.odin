@@ -57,7 +57,7 @@ tokenize :: proc(source: string) -> []Token
 		append(&tokens, token)
 	}
 //	fmt.println()
-	// maybe leaks memory??
+	// maybe leaks memory?? -- returned a slice, which is address to tokens
 	return tokens[:]
 }
 
