@@ -340,7 +340,6 @@ print_object :: proc(value: Value)
 		{
 			case String:
 				fmt.println(value)
-				push(virtual_machine.stack, value)
 			case:
 				fmt.println(value)
 		}
