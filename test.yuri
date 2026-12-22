@@ -11,5 +11,5 @@ yuri multiline
 1 + 2
 
 63 + 4
-yuri print "Yuri"
-print "Ad" + "o"
+yuri print "Ad" + "o"
+print "Yuri"
