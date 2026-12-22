@@ -20,9 +20,14 @@ string_equal :: proc(str1: String, str2: String) -> bool
 	return true
 }
 
-Obj :: union 
+ObjType :: union 
 {
 	String,
+}
+
+Obj :: struct 
+{
+	type: ObjType,
 }
 
 //Value :: f64
@@ -35,21 +40,23 @@ Value :: union #no_nil
 	Obj,
 }
 
+ValueArray :: [dynamic]Value
+
 value_print :: proc(value: Value)
 {
 	switch val in value 
 	{
-		case Nil :
-			fmt.println("nil")
-		case bool:
-			fmt.printf("%v\n", val)
-		case f64:
-			fmt.printf("%v\n", val)
-		case Obj: 
-			str_val, _ := val.(String)
-			str := cast(string)str_val.rune_data
+	case Nil :
+		fmt.println("nil")
+	case bool:
+		fmt.printf("%v\n", val)
+	case f64:
+		fmt.printf("%v\n", val)
+	case Obj: 
+		str_val, _ := val.type.(String)
+		str := cast(string)str_val.rune_data
 
-			fmt.printfln("\"%v\"", str)
+		fmt.printfln("\"%v\"", str)
 	}
 }
 
@@ -65,4 +72,3 @@ value_make_f64 :: #force_inline proc(value: f64) -> Value {
 	return value
 }
 
-ValueArray :: [dynamic]Value

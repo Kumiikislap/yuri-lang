@@ -201,11 +201,17 @@ compile_string :: proc()
 	for idx in 0..<len(contents) {
 		string_bytes[idx] = contents[idx]
 	}
-	string_obj := vm.String {
+	string_obj_type := vm.String {
 		lenght = len(contents),
 		rune_data = string_bytes,
 	}
-	value: vm.Value = cast(vm.Value)cast(vm.Obj)string_obj
+
+	string_obj := vm.Obj {
+		type = cast(vm.ObjType)string_obj_type
+	}
+
+	vm.track_obj(string_obj)
+	value := cast(vm.Value)string_obj
 
 	emit_constant(value)
 }
