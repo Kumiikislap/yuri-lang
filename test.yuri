@@ -11,4 +11,4 @@ yuri multiline
 1 + 2
 
 63 + 4
-yuri
+print "Yuri"
