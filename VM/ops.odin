@@ -18,4 +18,6 @@ OpCode :: enum u8 {
 	OP_DIVIDE,
 	OP_NEGATE,
 	OP_RETURN,
+
+	OP_PRINT,
 }

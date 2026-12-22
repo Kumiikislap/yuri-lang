@@ -20,6 +20,7 @@ VirtualMachine :: struct
 
 virtual_machine : VirtualMachine
 
+// Freed at end of program
 init_vm :: proc()
 {
 	virtual_machine = VirtualMachine {
@@ -30,7 +31,6 @@ init_vm :: proc()
 }
 
 track_obj :: proc(obj: Obj) {
-	fmt.printfln("Tracking object...")
 	append(&virtual_machine.objects, obj)
 }
 
@@ -60,7 +60,9 @@ interpret_chunk :: proc(chunk: ^Chunk) -> InterpretResult
 	
 	// Count allocated Objs
 	obj_count := len(virtual_machine.objects)
-	fmt.printfln("Allocated %v objects in total: ", obj_count)
+	//fmt.printfln("Allocated %v objects in total", obj_count)
+	//fmt.printfln("Allocated %v in stack", virtual_machine.stack.values)
+	//fmt.println(virtual_machine.objects[:])
 
 	return result
 }
@@ -144,12 +146,14 @@ run_add :: proc() -> bool
 
 			value := cast(Value)cast(Obj)conc_obj
 
+			// get pushed to stack
 			push(virtual_machine.stack, value)
 
-			// Who frees the string?
+			// Who frees the string? -- hopefully the stack
 			return true
+		case:
+			return false
 		}
-		return false
 	case:
 		return false
 	}
@@ -327,6 +331,22 @@ is_falsy :: proc(value: Value) -> Value
 	}
 }
 
+// TODO: Return specific errors
+print_object :: proc(value: Value)
+{
+	#partial switch obj_type in value {
+	case Obj:
+		switch type in obj_type.type
+		{
+			case String:
+				fmt.println(value)
+				push(virtual_machine.stack, value)
+			case:
+				fmt.println(value)
+		}
+	}
+}
+
 // Execute bytecodes
 run :: proc() -> InterpretResult    // TODO Also return an error message
 {
@@ -394,6 +414,9 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 				value := pop(virtual_machine.stack)
 				new_value := is_falsy(value)
 				push(virtual_machine.stack, new_value)
+			case .OP_PRINT:
+				value := pop(virtual_machine.stack)
+				print_object(value)
 			case .OP_RETURN:
 				//fmt.println(virtual_machine.stack)
 				value := pop(virtual_machine.stack)

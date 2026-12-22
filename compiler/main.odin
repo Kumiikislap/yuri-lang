@@ -139,10 +139,10 @@ binary :: proc()
 
 	#partial switch (operator_type) 
 	{
-		case .PLUS:           emit_byte(cast(u8) vm.OpCode.OP_ADD); break;
-		case .MINUS:          emit_byte(cast(u8) vm.OpCode.OP_SUB); break;
-		case .STAR:           emit_byte(cast(u8) vm.OpCode.OP_MULTIPLY); break;
-		case .SLASH:          emit_byte(cast(u8) vm.OpCode.OP_DIVIDE); break;
+		case .PLUS:           emit_byte(cast(u8) vm.OpCode.OP_ADD)
+		case .MINUS:          emit_byte(cast(u8) vm.OpCode.OP_SUB)
+		case .STAR:           emit_byte(cast(u8) vm.OpCode.OP_MULTIPLY)
+		case .SLASH:          emit_byte(cast(u8) vm.OpCode.OP_DIVIDE)
 		case .EQUAL_EQUAL:    emit_byte(cast(u8) vm.OpCode.OP_EQUAL)
 		case .BANG_EQUAL:     emit_bytes_ops(vm.OpCode.OP_EQUAL, vm.OpCode.OP_NOT)
 		case .GREATER:        emit_byte(cast(u8) vm.OpCode.OP_GREATER)
@@ -250,7 +250,7 @@ rules := [TokenType]ParseRule {
 	.IF = ParseRule { nil, nil, .PREC_NONE },
 	.NIL = ParseRule { literal, nil, .PREC_NONE },
 	.OR = ParseRule { nil, nil, .PREC_NONE },
-	.PRINT = ParseRule { nil, nil, .PREC_NONE },
+	.PRINT = ParseRule { statement, nil, .PREC_NONE },
 	.RETURN = ParseRule { nil, nil, .PREC_NONE },
 	.SUPER = ParseRule { nil, nil, .PREC_NONE },
 	.THIS = ParseRule { nil, nil, .PREC_NONE },
@@ -323,12 +323,27 @@ expression :: proc() {
 	parse_precedence(.PREC_ASSIGNMENT)
 }
 
+check :: proc(expected: TokenType) -> bool {
+	return parser.current.type == expected
+}
+
 match :: proc(expected: TokenType) -> bool 
 {
-	if parser.current.type != expected do return false
+	//if parser.current.type != expected do return false
+	if !check(expected) do return false
 	
 	advance()
 	return true
+}
+
+print_statement :: proc() 
+{
+	expression()
+	emit_byte(cast(u8)vm.OpCode.OP_PRINT)
+}
+
+statement :: proc() {
+	if match(.PRINT) do print_statement()
 }
 
 compile :: proc(source: string, chunk: ^vm.Chunk) -> bool
