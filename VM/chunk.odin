@@ -25,11 +25,12 @@ add_constants :: proc(chunk: ^Chunk, value: Value, line_number: int) -> int
 }
 
 // formerly add_op
+// TODO: also count comment lines
 write_chunk :: proc(chunk: ^Chunk, byte: OpCode, line_number: int)
 {
 	append(&chunk.code, u8(byte))
 
-	chunk.line_numbers[len(chunk.code) -1] = line_number
+	chunk.line_numbers[len(chunk.code) -1] = line_number 
 }
 
 make_chunk :: proc(code_cap := 0, constants_cap := 0) -> ^Chunk {
@@ -50,6 +51,23 @@ delete_chunk :: proc(chunk: ^Chunk) {
 	delete(chunk.constants)
 	delete(chunk.line_numbers)
 	free(chunk)
+}
+
+get_value_type_string :: proc(value: Value) -> string 
+{
+	switch val in value
+	{
+	case Nil:
+		return "Nil"
+	// bool isnt stored in OP_CONSTANT
+	case bool:
+		return "boolean"
+	case f64:
+		return "number"
+	case Obj:
+		return "Obj"
+	}
+	return "unknown"
 }
 
 disassemble :: proc(chunk: ^Chunk) -> string
@@ -99,7 +117,7 @@ disassemble :: proc(chunk: ^Chunk) -> string
 
 	for constant, index in chunk.constants 
 	{
-		output = strings.concatenate({output, fmt.tprintf("	%04v %v\n", index, constant)})
+		output = strings.concatenate({output, fmt.tprintf("	%04v %v  %v\n", index, constant, get_value_type_string(constant))})
 	}
 
 	output = strings.concatenate({output, "\n"})

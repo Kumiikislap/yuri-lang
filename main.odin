@@ -51,6 +51,17 @@ repl :: proc()
 	fmt.println("")
 }
 
+read_file :: proc(file_contents: string) 
+{
+	vm.init_vm()
+	defer vm.free_vm()
+
+	result := interpret(file_contents)
+	if result != .OK {
+		fmt.println("Failed to interpret")
+	}
+}
+
 main :: proc()
 {
 	args := os.args
@@ -65,12 +76,13 @@ main :: proc()
 			// Assume given a file, read, compile, execute
 			bytes, err := os.read_entire_file_from_path(args[1], context.allocator)
 			file_contents := string(bytes)
-			fmt.println(file_contents)
+			read_file(file_contents)
+			//fmt.println(file_contents)
 		case:
 			fmt.println("Got something else", args)
 			fmt.println("Usage:")
-			fmt.println("ci      c      <--- Start REPL")
-			fmt.println("cic [filename] <--- Compile and run file")
+			fmt.println("            <--- Start REPL")
+			fmt.println(" [filename] <--- Compile and run file")
 	}
 }
 

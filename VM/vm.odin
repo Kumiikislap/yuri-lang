@@ -3,6 +3,8 @@ package vm
 import "core:mem"
 import "core:fmt"
 
+// TODO: Add proper error returns
+
 // Macros???  ifndef
 _DEBUG :: false
 DEBUG       ::  _DEBUG
@@ -46,6 +48,7 @@ interpret_chunk :: proc(chunk: ^Chunk) -> InterpretResult
 	virtual_machine.chunk = chunk
 	virtual_machine.instruction_pointer = &chunk.code[0]
 
+	// Execute bytecodes
 	return run()
 }
 
@@ -70,7 +73,7 @@ read_constant :: #force_inline proc() -> Value
 	return value
 }
 
-// make private
+// TODO: make private
 apply :: proc(op: proc(a: Value, b: Value) -> Value)
 {
 	b := pop(virtual_machine.stack)
@@ -153,10 +156,31 @@ run_division :: proc() -> bool
 
 	#partial  switch val_a in a 
 	{
-	case f64:
+		case f64:
+			val_b, ok := b.(f64)
+			if ok {
+				result := val_a / val_b
+				push(virtual_machine.stack, result)
+				return true
+			} else {
+				// b is not f64
+				return false
+			}
+		case:
+			return false
+	}
+}
+
+run_greater :: proc() -> bool 
+{
+	b:= pop(virtual_machine.stack) 
+	a:= pop(virtual_machine.stack) 
+
+	#partial switch val_a in a {
+		case f64:
 		val_b, ok := b.(f64)
 		if ok {
-			result := val_a / val_b
+			result := val_a > val_b
 			push(virtual_machine.stack, result)
 			return true
 		} else {
@@ -167,6 +191,78 @@ run_division :: proc() -> bool
 		return false
 	}
 }
+
+run_less :: proc() -> bool 
+{
+	// ... 2 3 <
+	b:= pop(virtual_machine.stack) // 3
+	a:= pop(virtual_machine.stack) // 2
+
+	#partial switch val_a in a {
+		case f64:
+		val_b, ok := b.(f64)
+		if ok {
+			result := val_a < val_b
+			push(virtual_machine.stack, result)
+			return true
+		} else {
+			// b is not f64
+			return false
+		}
+	case:
+		return false
+	}
+}
+
+run_equal :: proc() -> bool 
+{
+	b:= pop(virtual_machine.stack) 
+	a:= pop(virtual_machine.stack) 
+
+	#partial switch val_a in a {
+		case Obj:
+			obj_b, ok := b.(Obj)
+			if ok {
+				str_a, ok_a := val_a.(String)
+				str_b, ok_b := obj_b.(String)
+				if ok_a && ok_b {
+					push(virtual_machine.stack, string_equal(str_a, str_b))
+					return true
+				} else {
+					push(virtual_machine.stack, false)
+					return true
+				}
+			}
+			else {
+				push(virtual_machine.stack, false)
+				return true
+			}
+		case Nil:
+			_, ok := b.(Nil)
+			push(virtual_machine.stack, ok)
+			return true
+		case bool:
+			val_b, ok := b.(bool)
+			if ok {
+				push(virtual_machine.stack, val_a == val_b)
+				return true
+			} else {
+				push(virtual_machine.stack, false)
+				return true
+			}
+		case f64:
+			val_b, ok:= b.(f64)
+			if ok {
+				push(virtual_machine.stack, val_a == val_b)
+				return true
+			} else {
+				push(virtual_machine.stack, false)
+				return true
+			}
+	}
+	return false
+}
+
 
 is_falsy :: proc(value: Value) -> Value 
 {
@@ -181,13 +277,14 @@ is_falsy :: proc(value: Value) -> Value
 			return false
 	}
 }
-// Execute bytecode and push to stack
+
+// Execute bytecodes
 run :: proc() -> InterpretResult    // TODO Also return an error message
 {
 	for {
+		// Print the contents of the stack
 		when DEBUG_TRACE
 		{
-			// Print the contents of the stack
 			fmt.println("---STACK---")
 			fmt.print("[")
 			for &value, i in &virtual_machine.stack.values
@@ -201,6 +298,7 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 			fmt.println("]")
 			fmt.println("---STACK---")
 		}
+		// Read instructions/byte
 		instruction := OpCode(read_byte())
 		switch instruction {
 			case .OP_CONSTANT:
@@ -215,6 +313,14 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 				push(virtual_machine.stack, value_make_bool(false))
 			case .OP_TRUE:
 				push(virtual_machine.stack, value_make_bool(true))
+			case .OP_EQUAL:
+				run_equal()
+			case .OP_GREATER:
+				ok := run_greater()
+				if !ok do return .RUNTIME_ERROR
+			case .OP_LESS:
+				ok := run_less()
+				if !ok do return .RUNTIME_ERROR
 			case .OP_ADD:
 				ok := run_add()
 				if !ok do return .RUNTIME_ERROR
@@ -240,8 +346,9 @@ run :: proc() -> InterpretResult    // TODO Also return an error message
 				new_value := is_falsy(value)
 				push(virtual_machine.stack, new_value)
 			case .OP_RETURN:
+				//fmt.println(virtual_machine.stack)
 				value := pop(virtual_machine.stack)
-				fmt.println(value)
+				value_print(value)
 				return .OK
 		}
 	}
